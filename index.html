@@ -3,6 +3,11 @@
 <title>Помодоро-таймер</title>
 <meta name="claude:search" content="Помодоро-таймер: 25 минут фокуса, 5 минут перерыва, длинный перерыв после четырёх подходов. Одна большая кнопка запускает и ставит на паузу, время написано на крупном нарисованном помидоре, который зеленеет на перерыве и который можно перетащить в любое место экрана. Во время фокуса звучат записи старинных часов, дождя, камина, моря, ручья или кофейни, звук можно отключить. Можно подписать, над чем идёт работа, и выбрать режим 25/5/15, 50/10/20, 90/20/30 или свой. Фон меняется: фото кабинета, камина, библиотеки, офисов, моря и другие либо своя картинка; фото подбирается к звуку. Pomodoro timer, focus timer, похож на Pomofocus.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="Помодоро">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd3c9,#2b0a08);--ink:light-dark(#3b0b07,#ffe4dd);--t1:#f2503a;--t2:#d62a1c;--sh:#a81810;--track:light-dark(#f3b0a2,#561a14);--panel:light-dark(#fff,#431511)}
@@ -320,7 +325,7 @@ document.addEventListener('visibilitychange',()=>{draw();awake()});
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));w.onmessage=draw}catch{}
 setInterval(draw,1000);
 draw();awake();
-// Вышла новая версия, а страница открыта давно: обновляем её сами, когда таймер стоит и настройки закрыты
+// Вышла новая версия, а страница открыта давно: обновляем её сами (сверяем текст скрипта), когда таймер стоит и настройки закрыты
 async function renew(){
   if(s.end||document.hidden||$('dlg').open||document.activeElement===$('task')||Date.now()-(+sessionStorage.renew||0)<6e5)return;
   try{

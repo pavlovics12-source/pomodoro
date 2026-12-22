@@ -29,6 +29,7 @@
 | С глобусом | [Adam Marikar](https://images.unsplash.com/photo-1623351143485-b1d4937747f3) |
 | Светлый | [Allen Boguslavsky](https://images.unsplash.com/photo-1765729003706-355ca161736d) |
 | Ночь | [David Kristianto](https://images.unsplash.com/photo-1760611656071-a8bef0578874) |
+| Мастерская | [Mert Kahveci](https://images.unsplash.com/photo-1682685097847-af416eea4e42) |
 | Книжная | [Michael D Beckwith](https://images.unsplash.com/photo-1759732419233-5b84c4cb5a9c) |
 | Книжное кафе | [BanhKem 236](https://images.unsplash.com/photo-1758610605872-3195caed0bdd) |
 | Париж | [Valentin Kremer](https://images.unsplash.com/photo-1544609499-d9b16fe50243) |

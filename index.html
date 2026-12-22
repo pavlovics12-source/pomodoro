@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Помодоро-таймер</title>
+<meta name="claude:search" content="Помодоро-таймер: 25 минут фокуса, 5 минут перерыва, длинный перерыв после четырёх подходов. Одна большая кнопка запускает и ставит на паузу, время написано на крупном нарисованном помидоре, который зеленеет на перерыве и который можно перетащить в любое место экрана. Во время фокуса звучат записи старинных часов, дождя, камина, моря, ручья или кофейни, звук можно отключить. Можно подписать, над чем идёт работа, и выбрать режим 25/5/15, 50/10/20, 90/20/30 или свой. Фон меняется: фото кабинета, камина, библиотеки, офисов, моря и другие либо своя картинка; фото подбирается к звуку. Pomodoro timer, focus timer, похож на Pomofocus.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd3c9,#2b0a08);--ink:light-dark(#3b0b07,#ffe4dd);--t1:#f2503a;--t2:#d62a1c;--sh:#a81810;--track:light-dark(#f3b0a2,#561a14);--panel:light-dark(#fff,#431511)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-phase=short],:root[data-phase=long]{--bg:light-dark(#d3ecc4,#0c2410);--ink:light-dark(#0f2d12,#e2f5d8);--t1:#48913a;--t2:#2c7530;--sh:#1c5723;--track:light-dark(#aed499,#1f4524);--panel:light-dark(#fff,#17381c)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Rubik,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:99px;min-height:44px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,24px);padding:16px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:500}
+#tomato{position:relative;width:min(88vw,50vh,480px);min-width:230px;aspect-ratio:1;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+#tomato.drag{cursor:grabbing}
+nav,#task,#go,.row,#info{position:relative;z-index:1}
+#tomato svg{width:100%;height:100%;display:block;overflow:visible}
+#tomato path,#tomato stop{transition:fill .5s,stop-color .5s}
+#ring{transition:stroke-dashoffset .3s linear}
+#time{position:absolute;inset:14% 0 0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;line-height:1}
+#time{container-type:size}
+#time div{font-size:23cqw;display:flex}
+#time.big div{font-size:19cqw}
+#time span{width:.64em;text-align:center}#time i{font-style:normal;width:.3em;text-align:center}
+#go{background:var(--ink);color:var(--bg);font-size:24px;font-weight:600;min-height:68px;width:min(100%,280px)}
+#go:active{transform:scale(.98)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.row button{font-size:16px}
+@media(max-width:420px){nav{gap:0}nav button{padding:8px 11px;font-size:15px}}
+nav button:not([aria-pressed=true]):hover,.row button:hover{background:var(--track)}
+#info{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;min-height:44px}
+#dots{display:flex;gap:6px}#dots b{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}#dots b.on{background:var(--ink)}
+#tick{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:16px}#tick::after{content:'';width:36px;height:22px;border-radius:99px;border:2px solid var(--ink);background:radial-gradient(circle at 9px 50%,var(--ink) 6px,transparent 6.5px)}#tick[aria-checked=true]::after{background:radial-gradient(circle at 23px 50%,var(--bg) 6px,var(--ink) 6.5px)}
+#undo{text-decoration:underline;text-underline-offset:4px;font-weight:500}
+#pic{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat}
+.pic nav,.pic #task,.pic .row,.pic #info{background:color-mix(in srgb,var(--bg) 90%,transparent);border-radius:28px;padding-inline:6px}
+.pic #info{padding-inline:16px}.pic #task{border-color:transparent}.pic #task:focus{border-color:var(--ink)}
+.pic #go{box-shadow:0 0 0 2px var(--bg)}.pic #disc{fill:var(--bg);fill-opacity:.8}
+#pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px}
+#pics button{height:64px;padding:0;border-radius:12px;border:2px solid var(--track);background:var(--bg) center/cover;display:flex;align-items:end;justify-content:center;overflow:hidden}
+#pics span{font-size:13px;background:var(--panel);width:100%;line-height:1.5}
+#pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+dialog{border:0;border-radius:24px;background:var(--panel);color:var(--ink);padding:24px;width:min(380px,calc(100vw - 32px))}
+dialog::backdrop{background:#0008}
+h2{margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.1}
+label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px}
+#task{font:500 19px Rubik,system-ui,sans-serif;color:inherit;background:none;border:0;border-bottom:2px solid var(--track);border-radius:0;height:44px;width:min(100%,380px);text-align:center;text-overflow:ellipsis}#task::placeholder{color:inherit;opacity:.7;font-weight:400}#task:focus{outline:0;border-color:var(--ink)}
+.wide{border:2px solid var(--track);border-radius:12px;width:100%;margin-top:8px;font-size:16px}
+details{font-size:14px;margin-top:8px}summary{min-height:44px;line-height:44px;cursor:pointer}details p{margin:0 0 8px}details a{color:inherit}
+h3{font-size:17px;font-weight:600;margin:14px 0 8px}
+h3+.hint{font-size:15px;margin:-4px 0 8px}
+#snds,#brks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#snds button,#brks button{border:2px solid var(--track);border-radius:12px;padding:8px 4px;font-size:15px}#snds button[aria-pressed=true],#brks button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}#presets button{border:2px solid var(--track);border-radius:12px;padding:8px 4px;font-size:16px}#presets button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input[type=number]{font:500 18px Rubik,system-ui,sans-serif;width:84px;height:44px;text-align:center;border:2px solid var(--track);border-radius:12px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:130px;height:44px;accent-color:var(--t2)}
+input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--t2)}
+#close{background:var(--ink);color:var(--bg);width:100%;margin-top:14px;font-weight:500}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="pic"></div>
+<main>
+<h1>Помодоро-таймер</h1>
+<nav aria-label="Этап"><button id="p-focus" data-p="focus">Фокус</button><button id="p-short" data-p="short">Перерыв</button><button id="p-long" data-p="long">Длинный перерыв</button></nav>
+<input id="task" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Над чем работаешь" placeholder="Над чем работаешь?">
+<div id="tomato">
+<svg viewBox="0 0 400 400" aria-hidden="true">
+<defs><radialGradient id="g" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="var(--t1)"/><stop offset="1" stop-color="var(--t2)"/></radialGradient><clipPath id="c"><path id="body" d="M200 88C246 58 352 82 356 200C359 296 286 354 200 354C114 354 41 296 44 200C48 82 154 58 200 88Z"/></clipPath></defs>
+<circle id="disc" cx="200" cy="208" r="184" fill="none" stroke="var(--track)" stroke-width="12"/>
+<circle id="ring" cx="200" cy="208" r="184" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000 1000" transform="rotate(-90 200 208)"/>
+<path d="M200 88C246 58 352 82 356 200C359 296 286 354 200 354C114 354 41 296 44 200C48 82 154 58 200 88Z" fill="url(#g)"/>
+<path clip-path="url(#c)" d="M356 90C350 230 290 312 90 322L120 380L380 380Z" fill="var(--sh)" opacity=".45"/>
+<path d="M76 172C82 136 104 116 132 110" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".5"/>
+<path clip-path="url(#c)" d="M200 104C230 104 262 124 296 122C268 146 240 140 226 136C222 152 212 164 202 172C192 162 184 150 180 136C158 146 128 144 108 126C142 124 168 104 200 104Z" fill="var(--sh)" opacity=".5"/>
+<path d="M200 92C228 84 262 98 298 104C268 128 240 122 224 118C222 136 212 150 201 160C190 148 182 134 179 118C156 128 126 126 102 108C138 104 168 84 200 92Z" fill="#2f7a35"/>
+<path d="M200 92C168 84 138 104 102 108C134 112 166 108 200 100C234 106 266 108 298 104C262 98 228 84 200 92Z" fill="#58a548"/>
+<path d="M190 100C194 76 188 58 176 44L198 34C210 52 214 76 211 100Z" fill="#3f8d3c"/>
+</svg>
+<div id="time" role="timer"><div aria-hidden="true"></div></div>
+</div>
+<button id="go">Старт</button>
+<div class="row"><button id="reset">Сначала</button><button id="skip">Пропустить</button><button id="set">Настройки</button></div>
+<div id="info"><span id="dots" role="img"></span><span id="today"></span><button id="undo" hidden>Вернуть</button><button id="tick" role="switch" aria-checked="true">Звук</button></div>
+<div id="say" aria-live="polite" style="position:absolute;clip-path:inset(50%)"></div>
+</main>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Настройки</h2>
+<div id="presets" role="group" aria-label="Готовые режимы: фокус, перерыв, длинный перерыв"></div>
+<label>Фокус, минут<input type="number" inputmode="numeric" min="1" max="180" id="m-focus"></label>
+<label>Перерыв, минут<input type="number" inputmode="numeric" min="1" max="180" id="m-short"></label>
+<label>Длинный перерыв, минут<input type="number" inputmode="numeric" min="1" max="180" id="m-long"></label>
+<h3>Звук во время фокуса</h3><div id="snds" role="group" aria-label="Звук во время фокуса"></div><div id="serr" role="status"></div>
+<h3>Звук на перерыве</h3><div id="brks" role="group" aria-label="Звук на перерыве"></div>
+<label>Громкость<input type="range" min="5" max="100" id="s-vol"></label>
+<h3>Фото на фоне</h3><label>Менять фото вместе со звуком<input type="checkbox" id="s-link"></label><p class="hint">С галочкой к новому звуку подбирается своё фото. Без неё фото остаётся тем же. Выбрать другое можно всегда.</p><div id="pics" role="group" aria-label="Фоновая картинка"></div><input type="file" accept="image/*" id="file" multiple hidden><div id="perr" role="status"></div><button id="pdel" class="wide" hidden>Удалить эту картинку</button><p class="hint">Свои картинки хранятся только в этом браузере, другим они не видны.</p>
+<label>Сигнал в конце<input type="checkbox" id="s-sound"></label>
+<label>Запускать следующий этап автоматически<input type="checkbox" id="s-auto"></label>
+<button id="home" class="wide" hidden>Вернуть помидор в центр</button>
+<details><summary>Авторы звуков и фото</summary><p>Напольные часы: <a href="https://freesound.org/people/joedeshon/sounds/127108/">joedeshon</a>, CC BY<br>Каминные часы: <a href="https://freesound.org/s/209833/">spaceemotion</a>, CC BY<br>Настенные часы: <a href="https://freesound.org/people/fatbass/sounds/219342/">fatbass</a>, CC0<br>Приглушённые часы: <a href="https://freesound.org/people/jesabat/sounds/119748/">jesabat</a>, CC BY<br>Дождь: <a href="https://freesound.org/people/alex36917/sounds/524605/">alex36917</a>, CC BY<br>Море: <a href="https://freesound.org/people/Luftrum/sounds/48412/">Luftrum</a>, CC BY<br>Ручей: <a href="https://freesound.org/people/gluckose/sounds/333987/">gluckose</a>, CC0<br>Камин: <a href="https://soundbible.com/1543-Fireplace.html">ezwa</a>, общественное достояние<br>Тихая кофейня: <a href="https://soundbible.com/1664-Restaurant-Ambiance.html">stephan</a>, общественное достояние<br>Шумное кафе: <a href="https://freesound.org/s/394678/">soundtracvkradio</a>, CC0<br>Далёкий океан: <a href="https://freesound.org/people/chris_dagorne/sounds/426074/">chris_dagorne</a>, CC0<br>Дрозд: <a href="https://freesound.org/s/176746/">carlito62</a>, CC0<br>Птицы на рассвете: <a href="https://freesound.org/people/Synge101/sounds/611453/">Synge101</a>, CC0<br>Мелодия: Эрик Сати, Гимнопедия № 1, играет <a href="https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg">Robin Alciatore</a>, общественное достояние<br>Сигнал: <a href="https://freesound.org/people/jessepash/sounds/139958/">jessepash</a>, CC0</p><p>Записи обрезаны, зациклены, выровнены по громкости, часы и сигнал смягчены. Лицензия CC BY: <a href="https://creativecommons.org/licenses/by/3.0/deed.ru">условия</a>.</p><p>Фото с Unsplash: <a href="https://images.unsplash.com/photo-1739918075668-fc7844c6d921">Brett Wharton</a> (Библиотека), <a href="https://images.unsplash.com/photo-1640130541949-aa5d40f9635d">Ray Shrewsberry</a> (Бюро), <a href="https://images.unsplash.com/photo-1623351143485-b1d4937747f3">Adam Marikar</a> (С глобусом), <a href="https://images.unsplash.com/photo-1765729003706-355ca161736d">Allen Boguslavsky</a> (Светлый), <a href="https://images.unsplash.com/photo-1793986662493-d1fbf77c4863">Clay Banks</a> (У реки), <a href="https://images.unsplash.com/photo-1760611656071-a8bef0578874">David Kristianto</a> (Ночь), <a href="https://images.unsplash.com/photo-1759732419233-5b84c4cb5a9c">Michael D Beckwith</a> (Книжная), <a href="https://images.unsplash.com/photo-1758610605872-3195caed0bdd">BanhKem 236</a> (Книжное кафе), <a href="https://images.unsplash.com/photo-1544609499-d9b16fe50243">Valentin Kremer</a> (Париж). «Напольные часы», «Каминные часы», «Золотые часы», «У камина», «Дождь», «У моря», «Над океаном», «У ручья», «Птица за окном» и «Кафе» владелец сайта сгенерировал в Gemini, «Кабинет» и «Современный» сделаны в Canva.</p></details>
+<button id="close">Готово</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='pomodoro-v1',NAMES={focus:'Фокус',short:'Перерыв',long:'Длинный перерыв'};
+const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+// left: остаток в мс на паузе; end: момент окончания, если таймер идёт
+let s={phase:'focus',left:25*6e4,total:25*6e4,end:0,cycle:0,done:0,day:day(),task:'',set:{focus:25,short:5,long:15,sound:true,auto:false,tick:true,vol:50,amb:'grandfather',brk:'thrush',link:true,pic:'tallclock',pos:[0,0]}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o)s={...s,...o,set:{...s.set,...o.set}}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const left=()=>s.end?Math.max(0,s.end-Date.now()):s.left;
+
+let ac,lock,undoState,undoT;
+const unlock=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()?.then?.(syncSound,()=>{})}catch{}};
+let hush=0; // пока звенит сигнал, фоновый звук молчит
+function chime(n){ // мягкий звонок старого будильника: один раз в конце фокуса, два раза в конце перерыва
+  if(!s.set.sound||!ac)return;
+  hush=Date.now()+n*2400;
+  for(let i=0;i<n;i++){const t=ac.currentTime+.05+i*2.4;
+    if(bufs.signal instanceof AudioBuffer){const o=ac.createBufferSource();o.buffer=bufs.signal;o.connect(ac.destination);o.start(t);continue}
+    const o=ac.createOscillator(),g=ac.createGain(); // запись ещё не загрузилась
+    o.frequency.value=784;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)}
+}
+// Фоновый звук: настоящие записи из папки sounds (авторы и лицензии в CREDITS.md).
+// Число - длина петли в секундах; в файле её начало повторено в конце, поэтому стык не слышен.
+// Последнее поле - фото, которое включается вместе со звуком.
+const SOUNDS={grandfather:['Напольные часы',4.0009,'tallclock'],mantel3:['Каминные часы',4.4876,'mantelclock'],wall:['Настенные часы',4.0089,'victorian'],soft:['Приглушённые часы',4.3521,'sunset'],rain:['Дождь',45,'wetwindow'],fire:['Камин',22.5376,'cabinfire'],
+  waves:['Море',45,'surf'],ocean:['Далёкий океан',48,'horizon'],stream:['Ручей',45,'brook'],softcafe:['Тихая кофейня',13.6627,'nook'],bustle:['Шумное кафе',57.5,'brickcafe'],
+  thrush:['Дрозд',100,'feeder'],birds:['Птицы на рассвете',50,'riverhouse'],melody:['Мелодия',183.2,'bureau']};
+// Звук перерыва: фото при этом не меняется
+const BREAKS=['thrush','birds','melody',''];
+if(!BREAKS.includes(s.set.brk))s.set.brk='thrush';
+if(!SOUNDS[s.set.amb])s.set.amb={fireside:'mantel3',mantel:'mantel3',mantel1:'mantel3',mantel2:'mantel3',cafe:'softcafe',old:'wall'}[s.set.amb]||'grandfather';
+const bufs={};let amb,ambKey,ambGain,preview=0,previewKey;
+const volume=()=>(s.set.vol/50)**2*.6;
+function loadSound(k){
+  if(!ac||bufs[k])return;
+  bufs[k]='loading';
+  fetch(`sounds/${k}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{bufs[k]=b;syncSound()})
+    .catch(()=>{if(k==='signal'){setTimeout(()=>delete bufs[k],15e3);return}delete bufs[k];s.end&&s.set.tick?setTimeout(syncSound,5000):0;$('serr').textContent='Звук не загрузился. Проверь интернет.'});
+}
+function syncSound(){ // звучит, пока таймер идёт, и несколько секунд при выборе в настройках
+  if(ac)loadSound('signal');
+  const now=Date.now(),pre=now<preview,k=pre?previewKey:s.phase==='focus'?s.set.amb:s.set.brk;
+  const want=k&&ac?.state==='running'&&(pre||(s.end&&s.set.tick&&now>=hush));
+  if(amb&&(!want||ambKey!==k)){
+    const g=ambGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.15);amb.stop(t+.2);amb=null}
+  if(!want||amb)return;
+  if(!bufs[k]||bufs[k]==='loading'){loadSound(k);return}
+  $('serr').textContent='';
+  amb=ac.createBufferSource();amb.buffer=bufs[k];amb.loop=true;amb.loopStart=.2;amb.loopEnd=.2+SOUNDS[k][1];ambKey=k;
+  ambGain=ac.createGain();ambGain.gain.setValueAtTime(0,ac.currentTime);ambGain.gain.linearRampToValueAtTime(volume(),ac.currentTime+(s.phase!=='focus'&&!pre?2:.15));
+  amb.connect(ambGain).connect(ac.destination);amb.start(0,.2);
+}
+async function awake(){ // не даём экрану погаснуть, пока таймер идёт
+  try{if(s.end&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}
+  if(!s.end&&lock){lock.release();lock=null}}catch{}
+}
+function setPhase(p){s.phase=p;s.total=s.left=s.set[p]*6e4;s.end=0}
+function start(){s.end=Date.now()+s.left}
+function finish(){
+  const late=Date.now()-s.end,was=s.phase;
+  if(was==='focus'){if(s.day!==day()){s.day=day();s.done=0}s.done++;s.cycle++;setPhase(s.cycle>=4?'long':'short')}
+  else{if(was==='long')s.cycle=0;setPhase('focus')}
+  if(s.set.auto&&late<3e4)start();
+  hideUndo();save();awake();
+  chime(was==='focus'?1:2);
+  $('say').textContent=was==='focus'?'Фокус закончен. Время перерыва.':'Перерыв закончен.';
+}
+function hideUndo(){clearTimeout(undoT);undoState=null;$('undo').hidden=true;$('today').hidden=false}
+function jump(fn){
+  const worth=s.total-left()>3000,old=JSON.stringify(s);
+  fn();hideUndo();
+  if(worth){undoState=old;$('undo').hidden=false;$('today').hidden=true;undoT=setTimeout(hideUndo,1e4)}
+  save();awake();draw();
+}
+let shown='';
+function draw(){
+  if(s.end&&Date.now()>=s.end)finish();
+  syncSound();$('tick').setAttribute('aria-checked',s.set.tick);
+  const l=left(),n=Math.ceil(l/1000),t=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  if(t!==shown){shown=t;$('time').firstElementChild.innerHTML=[...t].map(c=>c===':'?'<i>:</i>':`<span>${c}</span>`).join('');$('time').classList.toggle('big',t.length>5);$('time').setAttribute('aria-label','Осталось '+t)}
+  const title=s.end||l<s.total?t+' · '+NAMES[s.phase]:'Помодоро-таймер';if(document.title!==title)document.title=title;
+  $('ring').style.strokeDashoffset=1000*(1-l/s.total);
+  document.documentElement.dataset.phase=s.phase;
+  const go=s.end?'Пауза':l<s.total?'Продолжить':'Старт';if($('go').textContent!==go)$('go').textContent=go;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===s.phase));
+  $('reset').disabled=l>=s.total;$('reset').style.opacity=l>=s.total?.65:1;
+  const c=s.cycle+'|'+(s.day===day()?s.done:0);
+  if($('dots').dataset.c!==c){$('dots').dataset.c=c;$('dots').innerHTML=[0,1,2,3].map(i=>`<b class="${i<s.cycle?'on':''}"></b>`).join('');$('dots').setAttribute('aria-label',`${s.cycle} из 4 до длинного перерыва`);$('today').textContent='Сегодня: '+c.split('|')[1]}
+}
+function toggle(){unlock();if(s.end){s.left=left();s.end=0}else start();hideUndo();save();awake();draw()}
+
+$('go').onclick=toggle;
+// Помидор можно перетащить: сдвиг меньше 8 px считается нажатием, больше - перемещением
+let drag=null,moved=false,shift=[0,0];
+function place(x,y){ // держим помидор целиком на экране
+  const r=$('tomato').getBoundingClientRect(),L=r.left+scrollX-shift[0],T=r.top+scrollY-shift[1],lim=(v,a,b)=>Math.min(Math.max(v,Math.min(a,0)),Math.max(b,0));
+  shift=[lim(x,4-L,innerWidth-4-L-r.width),lim(y,4-T,innerHeight-4-T-r.height)];
+  $('tomato').style.transform=shift[0]||shift[1]?`translate(${shift[0]}px,${shift[1]}px)`:'';
+  $('home').hidden=!s.set.pos[0]&&!s.set.pos[1];
+}
+const replace=()=>place(s.set.pos[0]*innerWidth,s.set.pos[1]*innerHeight); // позиция хранится в долях экрана
+$('tomato').onpointerdown=e=>{if(!e.isPrimary||e.button)return;moved=false;drag=[e.clientX-shift[0],e.clientY-shift[1],e.clientX,e.clientY];$('tomato').setPointerCapture(e.pointerId)};
+$('tomato').onpointermove=e=>{if(!drag||!e.isPrimary)return;
+  if(!moved&&Math.hypot(e.clientX-drag[2],e.clientY-drag[3])<8)return;
+  moved=true;$('tomato').classList.add('drag');place(e.clientX-drag[0],e.clientY-drag[1])};
+$('tomato').onpointerup=$('tomato').onpointercancel=e=>{if(!drag||!e.isPrimary)return;drag=null;$('tomato').classList.remove('drag');
+  if(moved){s.set.pos=[shift[0]/innerWidth,shift[1]/innerHeight];save();replace()}else if(e.type==='pointerup')toggle()};
+$('home').onclick=()=>{s.set.pos=[0,0];save();replace();$('close').focus()};
+addEventListener('resize',replace);replace();document.fonts?.ready.then(replace);
+$('reset').onclick=()=>jump(()=>setPhase(s.phase));
+$('skip').onclick=()=>jump(()=>{const run=!!s.end;if(s.phase==='long')s.cycle=0;setPhase(s.phase==='focus'?(s.cycle>=4?'long':'short'):'focus');if(run&&s.set.auto)start()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.p!==s.phase)jump(()=>{if(s.phase==='long')s.cycle=0;setPhase(b.dataset.p)})});
+$('undo').onclick=()=>{if(undoState){const{set,task}=s;s={...JSON.parse(undoState),set,task}}hideUndo();save();awake();draw()};
+$('set').onclick=()=>{showMins();$('s-sound').checked=s.set.sound;$('s-auto').checked=s.set.auto;$('s-link').checked=s.set.link;$('s-vol').value=s.set.vol;$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();
+$('dlg').onclose=()=>{preview=0;syncSound()};
+$('snds').innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
+const showSnd=()=>document.querySelectorAll('#snds button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.set.amb));
+$('snds').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  s.set.amb=b.dataset.k;s.set.tick=true;if(s.set.link){s.set.pic=SOUNDS[s.set.amb][2];showPic()}previewKey=s.set.amb;preview=Date.now()+8000;save();unlock();showSnd();draw()};
+showSnd();
+$('brks').innerHTML=BREAKS.map(k=>`<button data-k="${k}">${k?SOUNDS[k][0]:'Тишина'}</button>`).join('');
+const showBrk=()=>document.querySelectorAll('#brks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.set.brk));
+$('brks').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  previewKey=s.set.brk=b.dataset.k;if(previewKey)s.set.tick=true;preview=previewKey?Date.now()+8000:0;save();unlock();showBrk();draw()};
+showBrk();
+$('dlg').onclick=e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('dlg').close()}};
+const PRESETS=[[25,5,15],[50,10,20],[90,20,30]],mins=()=>Object.keys(NAMES).map(p=>s.set[p]);
+function setMins(a){ // уже начатый этап не меняем, новая длительность включится со следующего
+  const fresh=!s.end&&s.left===s.total;
+  Object.keys(NAMES).forEach((p,i)=>s.set[p]=a[i]);
+  if(fresh)setPhase(s.phase);save();showMins();draw();
+}
+function showMins(){
+  for(const p in NAMES)$('m-'+p).value=s.set[p];
+  document.querySelectorAll('#presets button').forEach((b,i)=>b.setAttribute('aria-pressed',PRESETS[i].join()===mins().join()));
+}
+$('presets').innerHTML=PRESETS.map(a=>`<button>${a.join('/')}</button>`).join('');
+document.querySelectorAll('#presets button').forEach((b,i)=>b.onclick=()=>setMins(PRESETS[i]));
+Object.keys(NAMES).forEach((p,i)=>$('m-'+p).onchange=e=>{
+  const v=Math.round(+e.target.value),a=mins();if(v>0)a[i]=Math.min(180,v);setMins(a)});
+// Фоны: фотографии из папки photos и свои картинки (они хранятся только в этом браузере)
+const PHOTOS={tallclock:'Напольные часы',mantelclock:'Каминные часы',goldclock:'Золотые часы',antique:'Кабинет',cabinfire:'У камина',victorian:'С глобусом',hall:'Библиотека',bureau:'Бюро',oldlib:'Книжная',modern:'Современный',sunny:'Светлый',sunset:'Ночь',wetwindow:'Дождь',surf:'У моря',horizon:'Над океаном',brook:'У ручья',riverhouse:'У реки',feeder:'Птица за окном',parisien:'Париж',brickcafe:'Кафе',nook:'Книжное кафе'};
+const RENAMED={logs:'cabinfire',rain:'wetwindow',yacht:'surf',shore:'horizon',laptops:'brickcafe',bay:'feeder',hearth:'cabinfire',dusk:'sunset',seacabin:'surf',oceanoffice:'horizon',studio:'feeder',reading:'oldlib',bookshop:'nook',bistro:'parisien',cozy:'oldlib',manhattan:'sunset',georgian:'cabinfire',seaoffice:'surf',ocean:'horizon',fireplace:'cabinfire',study:'cabinfire',library:'hall',vintage:'victorian',sixties:'victorian',bright:'sunny',lamp:'sunset',night:'sunset',sea:'surf',seaview:'surf',stream:'riverhouse',cabin:'riverhouse',cafe:'parisien',paris:'parisien',bookcafe:'nook',books:'nook'};
+s.set.pic=RENAMED[s.set.pic]||s.set.pic;
+if(s.set.pic&&!s.set.pic.startsWith('own')&&!PHOTOS[s.set.pic])s.set.pic='antique';
+// какая часть снимка важнее, когда он не помещается целиком (по горизонтали на телефоне, по вертикали на компьютере)
+const POS={tallclock:'72% 40%',mantelclock:'32% 40%',goldclock:'18% 40%',cabinfire:'76% 60%',wetwindow:'62% 60%',surf:'54% 60%',horizon:'50% 60%',brook:'51% 60%',feeder:'38% 50%',brickcafe:'48% 60%',victorian:'50% 60%',riverhouse:'38% 50%',sunny:'35% 50%',sunset:'47% 65%',oldlib:'78% 60%',nook:'62% 60%',parisien:'45% 60%',};
+// свои картинки лежат в IndexedDB: ключ 'own:номер', значение - Blob
+const own=new Map(),db=new Promise((ok,no)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('pics');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+db.catch(()=>{});
+const pics=async(mode,fn)=>{const t=(await db).transaction('pics',mode),q=fn(t.objectStore('pics'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(q.result);t.onabort=()=>no(t.error)})};
+const isOwn=k=>!!k&&k.startsWith('own');
+function showPic(){
+  const p=s.set.pic,src=isOwn(p)?own.get(p):PHOTOS[p]&&`photos/${p}.jpg`;
+  $('pic').style.backgroundImage=src?`linear-gradient(light-dark(#0000,#0005),light-dark(#0000,#0005)),url("${src}")`:'none';
+  $('pic').style.backgroundPosition=POS[p]||'';
+  document.body.classList.toggle('pic',!!src);
+  $('pics').innerHTML=[...Object.entries(PHOTOS),...[...own.keys()].map((k,i)=>[k,'Своя '+(i+1)]),['add','Добавить…'],['','Без фото']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===p}"><span>${n}</span></button>`).join('');
+  document.querySelectorAll('#pics button').forEach(b=>{const k=b.dataset.k,u=own.get(k)||PHOTOS[k]&&`photos/${k}-small.jpg`;if(u)b.style.backgroundImage=`url("${u}")`});
+  $('pdel').hidden=!own.has(p);
+}
+$('pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;$('perr').textContent='';
+  if(k==='add'){$('file').click();return}
+  s.set.pic=k;save();showPic();$('pics').querySelector(`[data-k="${k}"]`).focus()};
+async function shrink(f){ // уменьшаем до 1920 px, чтобы картинка быстро открывалась
+  const u=URL.createObjectURL(f),im=new Image();
+  try{im.src=u;await im.decode();
+    const k=Math.min(1,1920/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85))}
+  finally{URL.revokeObjectURL(u)}
+}
+$('file').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';$('perr').textContent='';let id=Date.now();
+  for(const f of fs){
+    let b;try{b=await shrink(f)}catch{$('perr').textContent='Не получилось открыть картинку. Попробуй JPG или PNG.';continue}
+    const k='own:'+id++;own.set(k,URL.createObjectURL(b));s.set.pic=k;
+    try{await pics('readwrite',o=>o.put(b,k))}catch{$('perr').textContent='Картинку не удалось сохранить: после перезагрузки её придётся добавить снова.'}
+  }
+  save();showPic();
+};
+$('pdel').onclick=async()=>{
+  const k=s.set.pic;if(!own.has(k))return;
+  try{await pics('readwrite',o=>o.delete(k))}catch{$('perr').textContent='Не получилось удалить картинку. Попробуй ещё раз.';return}
+  URL.revokeObjectURL(own.get(k));own.delete(k);s.set.pic=SOUNDS[s.set.amb][2];save();showPic();$('pics').querySelector('[aria-pressed=true]').focus();
+};
+(async()=>{
+  try{
+    const old=localStorage.getItem(KEY+'-pic'); // раньше своя картинка была одна и лежала в localStorage
+    if(old){const b=new Blob([Uint8Array.from(atob(old.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'});await pics('readwrite',o=>o.put(b,'own:1'));localStorage.removeItem(KEY+'-pic')}
+    const ks=await pics('readonly',o=>o.getAllKeys()),vs=await pics('readonly',o=>o.getAll());ks.forEach((k,i)=>own.set(k,URL.createObjectURL(vs[i])));
+  }catch{}
+  if(s.set.pic==='own')s.set.pic='own:1';
+  if(isOwn(s.set.pic)&&!own.has(s.set.pic))s.set.pic=SOUNDS[s.set.amb][2];
+  save();showPic();
+})();
+showPic();
+$('task').value=s.task;
+$('task').oninput=e=>{s.task=e.target.value;save()};
+$('task').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
+$('s-sound').onchange=e=>{s.set.sound=e.target.checked;save();unlock();chime(1)};
+$('tick').onclick=()=>{unlock();s.set.tick=!s.set.tick;save();draw()};
+$('s-vol').oninput=e=>{s.set.vol=+e.target.value;if(amb){ambGain.gain.cancelScheduledValues(0);ambGain.gain.value=volume()}save()};
+$('s-link').onchange=e=>{s.set.link=e.target.checked;if(s.set.link){s.set.pic=SOUNDS[s.set.amb][2];showPic()}save()};
+$('s-auto').onchange=e=>{s.set.auto=e.target.checked;save()};
+// после клика мышью снимаем фокус, чтобы пробел всегда был «старт/пауза»
+addEventListener('click',e=>{if(e.detail>0)e.target.closest?.('main button')?.blur()});
+addEventListener('keydown',e=>{if(s.end)unlock();if(e.code==='Space'&&!e.repeat&&!$('dlg').open&&(document.activeElement===document.body||document.activeElement===$('go'))){e.preventDefault();toggle()}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&document.activeElement===$('go'))e.preventDefault()});
+addEventListener('pointerdown',()=>{if(s.end)unlock()});
+document.addEventListener('visibilitychange',()=>{draw();awake()});
+// тик из Worker: браузер не замедляет его в фоновой вкладке
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));w.onmessage=draw}catch{}
+setInterval(draw,1000);
+draw();awake();
+}
+</script></body></html>

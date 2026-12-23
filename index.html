@@ -139,7 +139,7 @@ const SOUNDS={grandfather:['Напольные часы',4.0009,'tallclock'],man
 // Звук перерыва: фото при этом не меняется
 const BREAKS=['thrush','birds','melody',''];
 if(!BREAKS.includes(s.set.brk))s.set.brk='thrush';
-if(!SOUNDS[s.set.amb])s.set.amb={fireside:'mantel3',mantel:'mantel3',mantel1:'mantel3',mantel2:'mantel3',cafe:'softcafe',old:'wall'}[s.set.amb]||'grandfather';
+if(s.set.amb!==''&&!SOUNDS[s.set.amb])s.set.amb={fireside:'mantel3',mantel:'mantel3',mantel1:'mantel3',mantel2:'mantel3',cafe:'softcafe',old:'wall'}[s.set.amb]||'grandfather';
 const bufs={};let amb,ambKey,ambGain,preview=0,previewKey;
 const volume=()=>(s.set.vol/50)**2*.6;
 function loadSound(k){
@@ -225,10 +225,10 @@ $('undo').onclick=()=>{if(undoState){const{set,task}=s;s={...JSON.parse(undoStat
 $('set').onclick=()=>{showMins();$('s-sound').checked=s.set.sound;$('s-auto').checked=s.set.auto;$('s-link').checked=s.set.link;$('s-vol').value=s.set.vol;$('dlg').showModal()};
 $('close').onclick=()=>$('dlg').close();
 $('dlg').onclose=()=>{preview=0;syncSound()};
-$('snds').innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
+$('snds').innerHTML=[...Object.entries(SOUNDS),['',['Тишина']]].map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
 const showSnd=()=>document.querySelectorAll('#snds button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.set.amb));
 $('snds').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  s.set.amb=b.dataset.k;s.set.tick=true;if(s.set.link){s.set.pic=SOUNDS[s.set.amb][2];showPic()}previewKey=s.set.amb;preview=Date.now()+8000;save();unlock();showSnd();draw()};
+  previewKey=s.set.amb=b.dataset.k;if(previewKey){s.set.tick=true;if(s.set.link){s.set.pic=SOUNDS[previewKey][2];showPic()}}preview=previewKey?Date.now()+8000:0;save();unlock();showSnd();draw()};
 showSnd();
 $('brks').innerHTML=BREAKS.map(k=>`<button data-k="${k}">${k?SOUNDS[k][0]:'Тишина'}</button>`).join('');
 const showBrk=()=>document.querySelectorAll('#brks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.set.brk));
@@ -294,7 +294,7 @@ $('file').onchange=async e=>{
 $('pdel').onclick=async()=>{
   const k=s.set.pic;if(!own.has(k))return;
   try{await pics('readwrite',o=>o.delete(k))}catch{$('perr').textContent='Не получилось удалить картинку. Попробуй ещё раз.';return}
-  URL.revokeObjectURL(own.get(k));own.delete(k);s.set.pic=SOUNDS[s.set.amb][2];save();showPic();$('pics').querySelector('[aria-pressed=true]').focus();
+  URL.revokeObjectURL(own.get(k));own.delete(k);s.set.pic=SOUNDS[s.set.amb||'grandfather'][2];save();showPic();$('pics').querySelector('[aria-pressed=true]').focus();
 };
 (async()=>{
   try{
@@ -303,7 +303,7 @@ $('pdel').onclick=async()=>{
     const ks=await pics('readonly',o=>o.getAllKeys()),vs=await pics('readonly',o=>o.getAll());ks.forEach((k,i)=>own.set(k,URL.createObjectURL(vs[i])));
   }catch{}
   if(s.set.pic==='own')s.set.pic='own:1';
-  if(isOwn(s.set.pic)&&!own.has(s.set.pic))s.set.pic=SOUNDS[s.set.amb][2];
+  if(isOwn(s.set.pic)&&!own.has(s.set.pic))s.set.pic=SOUNDS[s.set.amb||'grandfather'][2];
   save();showPic();
 })();
 showPic();
@@ -313,7 +313,7 @@ $('task').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
 $('s-sound').onchange=e=>{s.set.sound=e.target.checked;save();unlock();chime(1)};
 $('tick').onclick=()=>{unlock();s.set.tick=!s.set.tick;save();draw()};
 $('s-vol').oninput=e=>{s.set.vol=+e.target.value;if(amb){ambGain.gain.cancelScheduledValues(0);ambGain.gain.value=volume()}save()};
-$('s-link').onchange=e=>{s.set.link=e.target.checked;if(s.set.link){s.set.pic=SOUNDS[s.set.amb][2];showPic()}save()};
+$('s-link').onchange=e=>{s.set.link=e.target.checked;if(s.set.link&&s.set.amb){s.set.pic=SOUNDS[s.set.amb][2];showPic()}save()};
 $('s-auto').onchange=e=>{s.set.auto=e.target.checked;save()};
 // после клика мышью снимаем фокус, чтобы пробел всегда был «старт/пауза»
 addEventListener('click',e=>{if(e.detail>0)e.target.closest?.('main button')?.blur()});

@@ -62,7 +62,8 @@ details{font-size:14px;margin-top:8px}summary{min-height:44px;line-height:44px;c
 h3{font-size:17px;font-weight:600;margin:14px 0 8px}
 h3+.hint{font-size:15px;margin:-4px 0 8px}
 #snds,#brks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#snds button,#brks button{border:2px solid var(--track);border-radius:12px;padding:8px 4px;font-size:15px}#snds button[aria-pressed=true],#brks button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-#top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#top h2{margin:0}#langs{display:flex;gap:4px}#langs button{border:2px solid var(--track);border-radius:12px;padding:8px 12px;font-size:15px}#langs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#langs{position:absolute;top:12px;right:12px;z-index:2;display:flex;padding:2px;border-radius:99px;background:color-mix(in srgb,var(--bg) 90%,transparent)}#langs button{padding:8px 12px;font-size:15px}#langs button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:500}#langs button:not([aria-pressed=true]):hover{background:var(--track)}
+@media(max-width:640px){main{padding-top:68px}#tomato{width:min(88vw,50vh,calc(88svh - 329px))}}
 #presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}#presets button{border:2px solid var(--track);border-radius:12px;padding:8px 4px;font-size:16px}#presets button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 input[type=number]{font:500 18px Rubik,system-ui,sans-serif;width:84px;height:44px;text-align:center;border:2px solid var(--track);border-radius:12px;background:var(--bg);color:var(--ink)}
 input[type=range]{width:130px;height:44px;accent-color:var(--t2)}
@@ -73,6 +74,7 @@ input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--t2)}
 <div id="pic"></div>
 <main>
 <h1>Помодоро-таймер</h1>
+<div id="langs" role="group" aria-label="Язык"><button data-l="ru" lang="ru" aria-label="Русский">RU</button><button data-l="en" lang="en" aria-label="English">EN</button></div>
 <nav aria-label="Этап"><button id="p-focus" data-p="focus">Фокус</button><button id="p-short" data-p="short">Перерыв</button><button id="p-long" data-p="long">Длинный перерыв</button></nav>
 <input id="task" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Над чем работаешь" placeholder="Над чем работаешь?">
 <div id="tomato">
@@ -95,7 +97,7 @@ input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--t2)}
 <div id="info"><span id="dots" role="img"></span><span id="today"></span><button id="undo" hidden>Вернуть</button><button id="tick" role="switch" aria-checked="true">Звук</button></div>
 <div id="say" aria-live="polite" style="position:absolute;clip-path:inset(50%)"></div>
 </main>
-<dialog id="dlg" aria-labelledby="dh"><div id="top"><h2 id="dh">Настройки</h2><div id="langs" role="group" aria-label="Язык"><button data-l="ru" lang="ru" aria-label="Русский">RU</button><button data-l="en" lang="en" aria-label="English">EN</button></div></div>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Настройки</h2>
 <div id="presets" role="group" aria-label="Готовые режимы: фокус, перерыв, длинный перерыв"></div>
 <label>Фокус, минут<input type="number" inputmode="numeric" min="1" max="180" id="m-focus"></label>
 <label>Перерыв, минут<input type="number" inputmode="numeric" min="1" max="180" id="m-short"></label>
@@ -113,7 +115,7 @@ input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--t2)}
 {
 // Метки ставит deploy.sh: BUILD меняется с каждой версией страницы, V - только с фото, звуками и иконками.
 // V стоит в адресах этих файлов, поэтому браузер не берёт старые из своей памяти
-const BUILD='11ff82bc',V='ebcb6148';
+const BUILD='bec1132f',V='ebcb6148';
 const $=i=>document.getElementById(i),KEY='pomodoro-v1',NAMES={focus:'Фокус',short:'Перерыв',long:'Длинный перерыв'};
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 // left: остаток в мс на паузе; end: момент окончания, если таймер идёт
